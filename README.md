@@ -12,7 +12,7 @@ Repository chỉ có mã, notebook và kết quả. **Không có model, ảnh tr
 **1. Model cũ gộp nhiều bóng thoại vào một khung.** Để dịch truyện, mỗi bóng thoại phải là một khung riêng.
 Nếu hai bóng bị gộp, OCR sẽ nối hai câu thành một và bản dịch sai theo.
 Bài báo Manga109-v2026 [2] chỉ ra đúng lỗi này trong nhãn Manga109 cũ: khoảng 14.900 nhãn bị ảnh hưởng vì nhiều bóng thoại dính liền
-chung một khung. Model cũ ra đời trước bản nhãn này (bản phát hành beta-0.2.1, 07/2021) và dùng ảnh Manga109-s cho 1/3 dữ liệu.
+chung một khung (xem [loại 5](#loại-5-nhiều-bóng-thoại-chung-một-khung)). Model cũ ra đời trước bản nhãn này (bản phát hành beta-0.2.1, 07/2021) và dùng ảnh Manga109-s cho 1/3 dữ liệu.
 
 Tôi đo riêng lỗi này trên 150 trang của tập test, ở những chỗ một khung nhãn 2021 được v2026 tách thành nhiều khung:
 
@@ -34,6 +34,78 @@ Model mới dùng một bộ dữ liệu xin được quyền truy cập, với 
 **4. Không tinh chỉnh (fine-tune) từ model cũ**, vì như vậy lỗi gộp khung có thể được mang theo, và model cũ có thể đã thấy một số truyện trong tập test.
 
 Model mới không tốt hơn ở mọi mặt: nó **bỏ sót nhiều hơn**, rõ nhất là chữ trắng trên nền đen. Xem [Hạn chế](#hạn-chế).
+
+## Các lỗi nhãn của Manga109 theo bài báo [2]
+
+Model phát hiện chữ học cách vẽ khung từ nhãn, nên nhãn sai kiểu nào thì model dễ sai theo kiểu đó.
+Phần này tóm tắt bài báo *Manga109-v2026* (Baek và cộng sự, 2026), rồi nêu từng lỗi liên quan thế nào đến model này.
+Hình minh họa nằm ở Figure 1 đến 6 của [bài báo](https://arxiv.org/abs/2605.21182v2); ở đây không đăng lại.
+
+**Cách nhóm tác giả tìm lỗi.** Họ chạy một hệ thống OCR thương mại của Mantra Inc. trên Manga109 rồi so kết quả với nhãn cũ.
+OCR không được coi là đáp án đúng: nó chỉ ra chỗ khác biệt để kiểm tra tiếp, và việc sửa có bốn tác giả xác minh bằng tay.
+Tổng cộng khoảng 29.000 nhãn được sửa, bằng 19,6% trong 147.887 nhãn chữ.
+
+| Loại | Lỗi | Số nhãn | Ảnh hưởng đến phát hiện chữ |
+|---|---|---|---|
+| 1 | Chép sai nội dung chữ | 9.200 | Không |
+| 2 | Khung quá lớn | 50 | Có |
+| 3 | Thiếu nhãn | 800 | Có |
+| 4 | Lời thoại chồng lên chữ hiệu ứng | 4.300 | Một phần |
+| 5 | Nhiều bóng thoại chung một khung | 14.900 | Có, nhiều nhất |
+
+### Loại 1: Chép sai nội dung chữ
+
+- **Lỗi:** nội dung chữ ghi trong nhãn khác với chữ thật trên trang.
+- **Cách sửa:** GPT-5 và Gemini 3 Flash cùng chọn giữa nhãn cũ và kết quả OCR. Hai model đồng ý ở 15.359 trường hợp:
+  7.156 nhãn được sửa, 8.203 nhãn giữ nguyên. Còn 2.051 trường hợp bất đồng do các tác giả tự kiểm tra. Tổng số nhãn được sửa là 9.207.
+- **Với model này:** không ảnh hưởng, vì model chỉ học vị trí chữ. Lỗi này quan trọng khi huấn luyện OCR.
+
+### Loại 2: Khung quá lớn
+
+- **Lỗi:** một khung phủ vùng quá rộng, chứa cả khối chữ khác hoặc hình vẽ.
+- **Cách sửa:** tìm các khung chồng lên vùng chữ khác, kiểm tra bằng tay, rồi chia thành khung nhỏ sát từng khối chữ.
+- **Với model này:** khung rộng dạy model lấy cả nền vẽ. Mask và dòng cũng bị ảnh hưởng, vì nhãn của chúng được sinh từ bên trong khung chữ.
+
+### Loại 3: Thiếu nhãn
+
+- **Lỗi:** trên trang có chữ nhưng không có nhãn, thường là đoạn rất ngắn như "!" hoặc "…".
+- **Cách sửa:** đối chiếu với OCR, xác minh bằng tay, rồi thêm khung và nội dung.
+- **Với model này:** chữ không có nhãn bị tính là nền, nên model học cách bỏ qua nó.
+- **Kết quả đo:** model mới tìm thấy 25/34 khung được bổ sung, model cũ 24/34. Chưa thấy cải thiện rõ, và mẫu này nhỏ.
+
+### Loại 4: Lời thoại chồng lên chữ hiệu ứng
+
+- **Lỗi:** nhãn chữ hiệu ứng được thêm năm 2022 [9], và có chỗ chồng lên khung lời thoại đã có.
+  Khi đó chữ hiệu ứng có thể bị xử lý như lời thoại, làm bản dịch thiếu tự nhiên.
+- **Cách sửa:** giữ nhãn chữ hiệu ứng, cắt phần chồng nhau ra khỏi khung lời thoại.
+- **Với model này:** khung lời thoại sạch hơn. Chữ hiệu ứng được coi là nền khi huấn luyện, nên model hầu như không đánh dấu loại chữ này.
+  Tôi chưa đo riêng lỗi này.
+
+### Loại 5: Nhiều bóng thoại chung một khung
+
+- **Lỗi:** các bóng thoại dính liền nhau được vẽ chung một khung. Theo bài báo, cách này từng chấp nhận được,
+  nhưng không còn hợp với OCR hiện nay, vốn thường tách từng bóng. OCR tách đúng vẫn có thể bị chấm là sai.
+- **Cách sửa:** tìm khung nhãn chồng lên nhiều khung OCR, xác minh bằng tay, rồi chia theo từng bóng thoại.
+- **Với model này:** đây là lỗi phổ biến nhất và là lý do chính để huấn luyện lại. Học từ nhãn cũ, model được dạy phải gộp.
+- **Kết quả đo:** model mới tách đúng 211/215 nhóm, model cũ 16/215.
+
+### Nhãn mới thay đổi kết quả chấm thế nào
+
+Nhóm tác giả chấm **cùng một kết quả OCR** bằng hai bản nhãn (đơn vị %):
+
+| Nhãn dùng để chấm | Precision | Recall | H-mean |
+|---|---|---|---|
+| Manga109 cũ | 46,5 | 50,6 | 48,5 |
+| Manga109-v2026 | 63,4 | 62,4 | 62,9 |
+
+H-mean tăng 14,4 điểm dù OCR không đổi, tức là nhãn cũ đã chấm thấp hơn thực tế. Đây là điểm của OCR trong bài báo, không phải của model này.
+
+### Giới hạn khi đối chiếu với phép đo ở đây
+
+- Phép đo của tôi dựa trên vị trí khung, không dựa trên phân loại của bài báo. Nhóm "khung gộp" có thể lẫn loại 2 với loại 5,
+  còn "khung bổ sung" chỉ gần tương ứng với loại 3.
+- Vì vậy số đếm của tôi ở phần [Khác biệt khi huấn luyện](#khác-biệt-khi-huấn-luyện) không trùng với số của bài báo.
+- Nhãn v2026 chỉ sửa dữ liệu. Kiến trúc của model không thay đổi.
 
 ## Kết quả
 
@@ -143,7 +215,7 @@ BibTeX của các bài báo và phần mềm nằm trong [CITATIONS.bib](CITATIO
 **Dùng trực tiếp**
 
 1. dmMaze. *comic-text-detector*. GPL-3.0. <https://github.com/dmMaze/comic-text-detector>. Kiến trúc, mã huấn luyện, và mô tả dữ liệu của model cũ.
-2. J. Baek, A. Miyai, S. Onohara, H. Ikuta, K. Aizawa. *Manga109-v2026: Revisiting Manga109 Annotations for Modern Manga Understanding*. arXiv:2605.21182, 2026. <https://arxiv.org/abs/2605.21182>
+2. J. Baek, A. Miyai, S. Onohara, H. Ikuta, K. Aizawa. *Manga109-v2026: Revisiting Manga109 Annotations for Modern Manga Understanding*. Culture × AI Workshop, ICML 2026. arXiv:2605.21182v2. <https://arxiv.org/abs/2605.21182v2>
 3. G. Jocher. *YOLOv5 by Ultralytics*, v7.0, 2022. GPL-3.0 (các bản mới hơn: AGPL-3.0). <https://doi.org/10.5281/zenodo.3908559>
 4. O. Ronneberger, P. Fischer, T. Brox. *U-Net: Convolutional Networks for Biomedical Image Segmentation*. MICCAI 2015. <https://doi.org/10.1007/978-3-319-24574-4_28>
 5. M. Liao, Z. Wan, C. Yao, K. Chen, X. Bai. *Real-Time Scene Text Detection with Differentiable Binarization*. AAAI 2020. <https://doi.org/10.1609/aaai.v34i07.6812>

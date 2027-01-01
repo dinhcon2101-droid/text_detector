@@ -17,6 +17,9 @@ weights/
 *.png
 *.webp
 
+# Bài báo: giấy phép arXiv không cho đăng lại, chỉ dẫn link
+*.pdf
+
 # Sinh ra khi chạy
 runs/
 compare_vis/
