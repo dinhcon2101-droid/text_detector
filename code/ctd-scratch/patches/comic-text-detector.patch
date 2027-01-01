@@ -1,0 +1,147 @@
+diff --git a/basemodel.py b/basemodel.py
+index 63f8fba..c4c6b7b 100644
+--- a/basemodel.py
++++ b/basemodel.py
+@@ -181,7 +181,7 @@ class TextDetector(nn.Module):
+ 
+     def initialize_db(self, unet_weights):
+         self.dbnet = DBHead(64, act=self.act)
+-        self.seg_net.load_state_dict(torch.load(unet_weights, map_location='cpu')['weights'])
++        self.seg_net.load_state_dict(torch.load(unet_weights, map_location='cpu', weights_only=False)['weights'])
+         self.dbnet.init_weight(init_weights)
+         self.dbnet.upconv3 = copy.deepcopy(self.seg_net.upconv3)
+         self.dbnet.upconv4 = copy.deepcopy(self.seg_net.upconv4)
+@@ -209,7 +209,7 @@ class TextDetector(nn.Module):
+             return self.dbnet(*outs)
+ 
+ def get_base_det_models(model_path, device='cpu', half=False, act='leaky'):
+-    textdetector_dict = torch.load(model_path, map_location=device)
++    textdetector_dict = torch.load(model_path, map_location=device, weights_only=False)
+     blk_det = load_yolov5_ckpt(textdetector_dict['blk_det'], map_location=device)
+     text_seg = UnetHead(act=act)
+     text_seg.load_state_dict(textdetector_dict['text_seg'])
+@@ -259,7 +259,7 @@ if __name__ == '__main__':
+     device = 'cuda'
+     weights = r'data/yolov5sblk.ckpt'
+ 
+-    # yolov5s_backbone = load_yolov5_ckpt(weights=weights, map_location='cpu')
++    # yolov5s_backbone = load_yolov5_ckpt(weights=weights, map_location='cpu', weights_only=False)
+ 
+     model = TextDetector(weights, map_location=DEVICE)
+     model.to(DEVICE)
+diff --git a/models/yolov5/yolo.py b/models/yolov5/yolo.py
+index eaf6505..6745ebc 100644
+--- a/models/yolov5/yolo.py
++++ b/models/yolov5/yolo.py
+@@ -260,7 +260,7 @@ def parse_model(d, ch):  # model_dict, input_channels(3)
+ 
+ def load_yolov5(weights, map_location='cuda', fuse=True, inplace=True, out_indices=[1, 3, 5, 7, 9]):
+     if isinstance(weights, str):
+-        ckpt = torch.load(weights, map_location=map_location)  # load
++        ckpt = torch.load(weights, map_location=map_location, weights_only=False)  # load
+     else:
+         ckpt = weights
+     
+@@ -285,7 +285,7 @@ def load_yolov5(weights, map_location='cuda', fuse=True, inplace=True, out_indic
+ @torch.no_grad()
+ def load_yolov5_ckpt(weights, map_location='cpu', fuse=True, inplace=True, out_indices=[1, 3, 5, 7, 9]):
+     if isinstance(weights, str):
+-        ckpt = torch.load(weights, map_location=map_location)  # load
++        ckpt = torch.load(weights, map_location=map_location, weights_only=False)  # load
+     else:
+         ckpt = weights
+     
+diff --git a/seg_dataset.py b/seg_dataset.py
+index be68cd6..9114d4d 100644
+--- a/seg_dataset.py
++++ b/seg_dataset.py
+@@ -10,7 +10,6 @@ from zipfile import ZipFile
+ 
+ import cv2
+ import numpy as np
+-from numpy.lib.npyio import load
+ from numpy.random import rand
+ import torch
+ import torch.nn.functional as F
+diff --git a/train_seg.py b/train_seg.py
+index 2b953a0..4b549c5 100644
+--- a/train_seg.py
++++ b/train_seg.py
+@@ -89,7 +89,7 @@ def train(hyp):
+     logger = None
+     if hyp_resume['resume_training']:
+         LOGGER.info(f'resume traning ... ')
+-        ckpt = torch.load(hyp_resume['ckpt'], map_location=DEVICE)
++        ckpt = torch.load(hyp_resume['ckpt'], map_location=DEVICE, weights_only=False)
+         model.seg_net.load_state_dict(ckpt['weights'])
+         optimizer.load_state_dict(ckpt['optimizer'])
+         scheduler.load_state_dict(ckpt['scheduler'])
+@@ -161,7 +161,7 @@ def train(hyp):
+                         'best_val_loss': best_val_loss,
+                         'optimizer': optimizer.state_dict(),
+                         'scheduler': scheduler.state_dict(),
+-                        'run_id': logger.wandb.id if logger is not None else None,
++                        'run_id': logger.wandb.id if logger is not None and logger.wandb is not None else None,  # resume khi không dùng wandb
+                         'date': datetime.now().isoformat(),
+                         'hyp': hyp}
+             torch.save(last_ckpt, 'data/unet_last.ckpt')
+diff --git a/utils/db_utils.py b/utils/db_utils.py
+index 5503ca7..0cece3e 100644
+--- a/utils/db_utils.py
++++ b/utils/db_utils.py
+@@ -453,8 +453,8 @@ class QuadMetric():
+         results = []
+         gt_polyons_batch = batch['text_polys']
+         ignore_tags_batch = batch['ignore_tags']
+-        pred_polygons_batch = np.array(output[0])
+-        pred_scores_batch = np.array(output[1])
++        pred_polygons_batch = [np.asarray(p) for p in output[0]]  # numpy>=1.24: không tạo được mảng lệch kích thước
++        pred_scores_batch = [np.asarray(s) for s in output[1]]
+         for polygons, pred_polygons, pred_scores, ignore_tags in zip(gt_polyons_batch, pred_polygons_batch, pred_scores_batch, ignore_tags_batch):
+             gt = [dict(points=np.int64(polygons[i]), ignore=ignore_tags[i]) for i in range(len(polygons))]
+             if self.is_output_polygon:
+diff --git a/utils/export.py b/utils/export.py
+index 9ab7e33..5c2e053 100644
+--- a/utils/export.py
++++ b/utils/export.py
+@@ -22,9 +22,9 @@ class SiLU(nn.Module):  # export-friendly version of nn.SiLU()
+ 
+ def concate_models(blk_weights, seg_weights, det_weights, save_path):
+     textdetector_dict = dict()
+-    textdetector_dict['blk_det'] = torch.load(blk_weights, map_location='cpu')
+-    textdetector_dict['text_seg'] = torch.load(seg_weights, map_location='cpu')['weights']
+-    textdetector_dict['text_det'] = torch.load(det_weights, map_location='cpu')['weights']
++    textdetector_dict['blk_det'] = torch.load(blk_weights, map_location='cpu', weights_only=False)
++    textdetector_dict['text_seg'] = torch.load(seg_weights, map_location='cpu', weights_only=False)['weights']
++    textdetector_dict['text_det'] = torch.load(det_weights, map_location='cpu', weights_only=False)['weights']
+     torch.save(textdetector_dict, save_path)
+ 
+ def export_onnx(model, im, file, opset, train=False, simplify=True, dynamic=False, inplace=False):
+diff --git a/utils/imgproc_utils.py b/utils/imgproc_utils.py
+index 4cbb3b0..eec7398 100644
+--- a/utils/imgproc_utils.py
++++ b/utils/imgproc_utils.py
+@@ -183,7 +183,7 @@ def draw_connected_labels(num_labels, labels, stats, centroids, names="draw_conn
+             pix[np.where(labels==lab)] = 255
+ 
+             rect = cv2.minAreaRect(cv2.findNonZero(pix))
+-            box = np.int0(cv2.boxPoints(rect))
++            box = np.intp(cv2.boxPoints(rect))
+             labdraw = cv2.drawContours(labdraw, [box], 0, randcolor, 2)
+             labdraw = cv2.circle(labdraw, (int(centroids[lab][0]),int(centroids[lab][1])), radius=5, color=(random.randint(0,255), random.randint(0,255), random.randint(0,255)), thickness=-1)                
+ 
+diff --git a/utils/io_utils.py b/utils/io_utils.py
+index d811884..509ba43 100644
+--- a/utils/io_utils.py
++++ b/utils/io_utils.py
+@@ -8,8 +8,8 @@ import json
+ 
+ IMG_EXT = ['.bmp', '.jpg', '.png', '.jpeg']
+ 
+-NP_BOOL_TYPES = (np.bool_, np.bool8)
+-NP_FLOAT_TYPES = (np.float_, np.float16, np.float32, np.float64)
++NP_BOOL_TYPES = (np.bool_, np.bool_)
++NP_FLOAT_TYPES = (np.float64, np.float16, np.float32, np.float64)
+ NP_INT_TYPES = (np.int_, np.int8, np.int16, np.int32, np.int64, np.uint, np.uint8, np.uint16, np.uint32, np.uint64)
+ 
+ # https://stackoverflow.com/questions/26646362/numpy-array-is-not-json-serializable

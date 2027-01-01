@@ -1,0 +1,24 @@
+Trích nguyên văn từ notebook/train_colab_done.ipynb. Nhật ký chỉ còn các epoch cuối vì Colab cắt bớt 5.000 dòng.
+
+
+[Ô 4]
+                   all       1574      10831       0.97      0.943      0.984      0.861
+                   all       1574      10831      0.969      0.943      0.984      0.861
+50 epochs completed in 5.579 hours.
+Model summary: 157 layers, 7015519 parameters, 0 gradients, 15.8 GFLOPs
+                   all       1574      10831      0.965      0.947      0.985      0.862
+                    ja       1574      10831      0.965      0.947      0.985      0.862
+
+[Ô 5]
+saving model at epoch 29, best val f1: 0.8719434142112732
+epoch 29/29 loss: 0.512051522731781 precision: 0.9029396772384644 recall: 0.843004584312439
+
+[Ô 6]
+fin epoch 38/40, metrics: {'train/lr': 8.143518043026266e-05, 'train/loss': tensor(2.8329, device='cuda:0'), 'train/loss_shrink': tensor(0.6239, device='cuda:0'), 'train/loss_threshold': tensor(0.0629, device='cuda:0'), 'train/loss_binary_maps': tensor(0.8982, device='cuda:0'), 'eval/recall': 0.8876460240855171, 'eval/precision': 0.8584889199092652, 'eval/f1': 0.872824033143095}
+fin epoch 39/40, metrics: {'train/lr': 3.5382504671690466e-05, 'train/loss': tensor(2.8396, device='cuda:0'), 'train/loss_shrink': tensor(0.6259, device='cuda:0'), 'train/loss_threshold': tensor(0.0629, device='cuda:0'), 'train/loss_binary_maps': tensor(0.8990, device='cuda:0'), 'eval/recall': 0.885706553606062, 'eval/precision': 0.8599518283336983, 'eval/f1': 0.8726391986628224}
+
+[Ô 7]
+chấm trên tập test: 1650 ảnh
+                                     khung P         khung R        khung F1  mask ngoài box     box có mask  dòng ngoài box     box có dòng
+comictextdetector_old.pt               0.835           0.931           0.880           0.206           0.993           0.090           0.974
+comictextdetector_new.pt               0.908           0.919           0.913           0.019           0.958           0.010           0.952

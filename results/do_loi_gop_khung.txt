@@ -1,0 +1,10 @@
+Kết quả của code/danh_gia_nhan_v2026.py, chạy ngày 2027-01-01 trên CPU.
+150 trang chọn ngẫu nhiên (seed 0) trong 637 trang của tập test có khung gộp hoặc khung thêm. Ngưỡng 0,4, NMS 0,35.
+comictextdetector_pt.onnx là model cũ (comictextdetector.pt.onnx, đổi tên).
+
+comictextdetector_pt.onnx: 150/637 trang
+  khung gộp : 215 nhóm | tách đúng 16 (7.4%) | gộp 194 (90.2%)
+  khung thêm: 34 khung | tìm thấy 24 (70.6%)
+comictextdetector_new.pt.onnx: 150/637 trang
+  khung gộp : 215 nhóm | tách đúng 211 (98.1%) | gộp 1 (0.5%)
+  khung thêm: 34 khung | tìm thấy 25 (73.5%)

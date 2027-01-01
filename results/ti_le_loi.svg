@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="Tỉ lệ lỗi của model mới và model cũ trên tập test" font-family="Segoe UI, system-ui, sans-serif" font-size="14" fill="#191919">
+<rect width="800" height="450" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" font-weight="600">Tỉ lệ lỗi trên tập test, 1.650 trang (thấp hơn là tốt hơn)</text>
+<rect x="24" y="54" width="12" height="12" rx="3" fill="#257de0"/><text x="43" y="65">comictextdetector_new</text>
+<rect x="214" y="54" width="12" height="12" rx="3" fill="#f47230"/><text x="233" y="65">comictextdetector (cũ)</text>
+<text x="24" y="106" font-weight="600">Báo nhầm</text>
+<text x="24" y="142">Khung sai</text><path fill="#257de0" d="M236 120h205.1a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="453.1" y="133">9,2%</text><path fill="#f47230" d="M236 138h371.0a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="619.0" y="151">16,5%</text>
+<text x="24" y="190">Mask ngoài khung chữ</text><path fill="#257de0" d="M236 168h39.2a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="287.2" y="181">1,9%</text><path fill="#f47230" d="M236 186h464.2a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="712.2" y="199">20,6%</text>
+<text x="24" y="238">Dòng ngoài khung chữ</text><path fill="#257de0" d="M236 216h18.7a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="266.7" y="229">1,0%</text><path fill="#f47230" d="M236 234h200.5a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="448.5" y="247">9,0%</text>
+<text x="24" y="278" font-weight="600">Bỏ sót</text>
+<text x="24" y="314">Khối chữ không có khung</text><path fill="#257de0" d="M236 292h180.1a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="428.1" y="305">8,1%</text><path fill="#f47230" d="M236 310h152.8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="400.8" y="323">6,9%</text>
+<text x="24" y="362">Khối chữ không có mask</text><path fill="#257de0" d="M236 340h91.5a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="339.5" y="353">4,2%</text><path fill="#f47230" d="M236 358h11.9a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="259.9" y="371">0,7%</text>
+<text x="24" y="410">Khối chữ không có dòng</text><path fill="#257de0" d="M236 388h105.1a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="353.1" y="401">4,8%</text><path fill="#f47230" d="M236 406h55.1a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H236z"/><text x="303.1" y="419">2,6%</text>
+</svg>

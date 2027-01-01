@@ -1,0 +1,24 @@
+# Môi trường chung cho comic-text-detector (đã vá) + YOLOv5 v7.0. Python 3.10/3.11.
+torch>=2.1
+torchvision
+numpy
+opencv-python
+pyyaml
+tqdm
+numexpr
+shapely
+pyclipper
+torchsummary
+pandas
+matplotlib
+seaborn
+pillow
+scipy
+psutil
+gitpython
+ipython
+thop
+setuptools<81   # code gốc + YOLOv5 dùng pkg_resources
+onnx
+onnxruntime
+wandb             # code gốc import cứng; không cần đăng nhập nếu --logger none

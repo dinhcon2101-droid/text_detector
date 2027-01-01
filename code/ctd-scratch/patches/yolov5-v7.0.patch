@@ -1,0 +1,39 @@
+diff --git a/models/common.py b/models/common.py
+index 8b5ec1c..ecec7be 100644
+--- a/models/common.py
++++ b/models/common.py
+@@ -545,7 +545,7 @@ class DetectMultiBackend(nn.Module):
+             y = self.model.predict({'image': im})  # coordinates are xywh normalized
+             if 'confidence' in y:
+                 box = xywh2xyxy(y['coordinates'] * [[w, h, w, h]])  # xyxy pixels
+-                conf, cls = y['confidence'].max(1), y['confidence'].argmax(1).astype(np.float)
++                conf, cls = y['confidence'].max(1), y['confidence'].argmax(1).astype(np.float64)
+                 y = np.concatenate((box, conf.reshape(-1, 1), cls.reshape(-1, 1)), 1)
+             else:
+                 y = list(reversed(y.values()))  # reversed for segmentation models (pred, proto)
+diff --git a/utils/metrics.py b/utils/metrics.py
+index 65ea463..8480459 100644
+--- a/utils/metrics.py
++++ b/utils/metrics.py
+@@ -115,7 +115,7 @@ def compute_ap(recall, precision):
+     method = 'interp'  # methods: 'continuous', 'interp'
+     if method == 'interp':
+         x = np.linspace(0, 1, 101)  # 101-point interp (COCO)
+-        ap = np.trapz(np.interp(x, mrec, mpre), x)  # integrate
++        ap = (getattr(np, "trapezoid", None) or np.trapz)(np.interp(x, mrec, mpre), x)  # integrate (numpy 1.x + 2.x)
+     else:  # 'continuous'
+         i = np.where(mrec[1:] != mrec[:-1])[0]  # points where x axis (recall) changes
+         ap = np.sum((mrec[i + 1] - mrec[i]) * mpre[i + 1])  # area under curve
+diff --git a/utils/plots.py b/utils/plots.py
+index 36df271..daccdf1 100644
+--- a/utils/plots.py
++++ b/utils/plots.py
+@@ -88,7 +88,7 @@ class Annotator:
+         if self.pil or not is_ascii(label):
+             self.draw.rectangle(box, width=self.lw, outline=color)  # box
+             if label:
+-                w, h = self.font.getsize(label)  # text width, height
++                _, _, w, h = self.font.getbbox(label)  # text width, height
+                 outside = box[1] - h >= 0  # label fits outside box
+                 self.draw.rectangle(
+                     (box[0], box[1] - h if outside else box[1], box[0] + w + 1,

@@ -1,0 +1,28 @@
+# Dữ liệu Manga109: điều khoản không cho chuyển cho bên thứ ba
+Manga109/
+Manga109*.zip
+dataset/
+data/
+
+# Model và trọng số
+*.pt
+*.pth
+*.ckpt
+*.onnx
+weights/
+
+# Ảnh trang truyện
+*.jpg
+*.jpeg
+*.png
+*.webp
+
+# Sinh ra khi chạy
+runs/
+compare_vis/
+comic-text-detector/
+yolov5/
+__pycache__/
+.venv/
+.env
+desktop.ini
