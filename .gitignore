@@ -16,6 +16,8 @@ weights/
 *.jpeg
 *.png
 *.webp
+# Ngoại lệ: các đoạn cắt minh hoạ trong README
+!results/so_sanh_5_trang/*.jpg
 
 # Bài báo: giấy phép arXiv không cho đăng lại, chỉ dẫn link
 *.pdf

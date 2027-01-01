@@ -5,7 +5,7 @@ Tôi huấn luyện lại từ đầu bằng mã của [dmMaze/comic-text-detect
 Kiến trúc và định dạng đầu ra giữ nguyên, nên model mới thay trực tiếp được cho `comictextdetector.pt.onnx` của dự án gốc
 (README này gọi là **model cũ**).
 
-Repository chỉ có mã, notebook và kết quả. **Không có model, ảnh truyện hay dữ liệu Manga109** (xem [Giấy phép](#giấy-phép)).
+Repository chỉ có mã, notebook và kết quả. **Không có model hay dữ liệu Manga109**; ảnh truyện chỉ có vài đoạn cắt để minh hoạ (xem [Giấy phép](#giấy-phép)).
 
 ## Vì sao không dùng luôn model cũ
 
@@ -144,34 +144,37 @@ Với phần khung chữ, mAP50 là 0,985 và mAP50-95 là 0,862. Số gốc n�
 Tôi chạy `comictextdetector.pt.onnx` (model cũ, khung cam) và `comictextdetector_new.pt.onnx` (model mới, khung xanh)
 trên cùng 5 trang của một truyện Nhật không thuộc Manga109, với ngưỡng mặc định của mã gốc (khung 0,4, NMS 0,35).
 
-Các trang này có bản quyền nên **ở đây không có tranh**. Sơ đồ giữ đúng vị trí và tỉ lệ của khung;
-vùng xám là mask, số là thứ tự theo độ tin cậy. Bạn có thể tạo ảnh có tranh từ trang của mình bằng
-[code/ve_so_sanh.py](code/ve_so_sanh.py).
+Trong mỗi hình, **bên trái là model cũ, bên phải là model mới**. Số đầu là thứ tự khung theo độ tin cậy, số sau là độ tin cậy;
+phần chữ được tô màu là mask. Đây là các đoạn cắt ngắn để minh hoạ nhận xét, không phải nguyên trang (xem [Giấy phép](#giấy-phép)).
+Bạn có thể tạo ảnh nguyên trang từ truyện của mình bằng [code/ve_so_sanh.py](code/ve_so_sanh.py).
 
-**Trang 1: model cũ gộp các ô lời dẫn.** Khung cũ số 3 phủ cả hai ô đã có khung riêng (7 và 8), khung số 4 gộp hai ô làm một.
-Model mới cho mỗi ô một khung, nhưng sót một bóng chữ nhỏ ở phía trên (khung cũ số 6).
-Mask cũ còn phủ lên tay, tóc và quần áo nhân vật.
+**Trang 1: model cũ gộp các ô lời dẫn.** Khung cũ số 3 phủ cả hai ô đã có khung riêng (7 và 8). Model mới cho mỗi ô một khung.
 
-![Trang 1: khung của model cũ và model mới](results/so_sanh_5_trang/1.svg)
+![Trang 1, hai ô lời dẫn phía trên: model cũ bên trái, model mới bên phải](results/so_sanh_5_trang/1a.jpg)
+
+Khung cũ số 4 gộp hai đoạn lời dẫn cạnh nhau làm một; model mới tách thành khung 2 và 4.
+
+![Trang 1, hai đoạn lời dẫn phía dưới: model cũ bên trái, model mới bên phải](results/so_sanh_5_trang/1b.jpg)
+
+Cũng ở trang này, ngoài phần được cắt: model mới sót một bóng chữ nhỏ mà model cũ nhận ra, còn mask cũ phủ lên tay, tóc và quần áo nhân vật.
 
 **Trang 2: hai bóng thoại dính liền.** Khung cũ số 4 chứa cả hai câu; model mới tách thành khung 7 và 8.
 
-![Trang 2: khung của model cũ và model mới](results/so_sanh_5_trang/2.svg)
+![Trang 2: model cũ bên trái, model mới bên phải](results/so_sanh_5_trang/2.jpg)
 
-**Trang 3: model mới bỏ sót chữ trắng trên nền đen.** Model cũ khoanh được bảng trạng thái lớn (6) và hộp chữ bên dưới (8).
-Model mới không có khung nào ở hai chỗ này, mask cũng chỉ phủ một phần. Ngược lại, mask cũ lan rộng vào hình con vật bên phải trang.
+**Trang 3: model mới bỏ sót chữ trắng trên nền đen.** Model cũ khoanh được cả bảng trạng thái.
+Model mới không có khung nào ở đây, mask chỉ phủ phần trên bên trái của bảng. Một hộp chữ trắng khác trên trang cũng bị sót.
 
-![Trang 3: khung của model cũ và model mới](results/so_sanh_5_trang/3.svg)
+![Trang 3: model cũ bên trái, model mới bên phải](results/so_sanh_5_trang/3.jpg)
 
-**Trang 4: các dòng chữ trắng nhỏ.** Model cũ tìm được cả bốn dòng chỉ số trên thẻ (7 đến 10), model mới chỉ tìm được một (7).
-Mask cũ phủ nhầm lên hai quyển sách được vẽ trên trang.
+**Trang 4: các dòng chữ trắng nhỏ.** Model cũ tìm được cả bốn dòng chỉ số trên thẻ (7 đến 10), model mới chỉ tìm được một (7),
+và mask của nó bỏ qua hết chữ trắng trong đoạn này.
 
-![Trang 4: khung của model cũ và model mới](results/so_sanh_5_trang/4.svg)
+![Trang 4: model cũ bên trái, model mới bên phải](results/so_sanh_5_trang/4.jpg)
 
 **Trang 5: lại là bóng thoại dính liền.** Khung cũ số 5 gộp hai bóng; model mới tách thành 6 và 7, nhưng hai khung còn chồng nhau một đoạn.
-Mask cũ bắt thêm chữ hiệu ứng, model mới gần như bỏ qua loại chữ này.
 
-![Trang 5: khung của model cũ và model mới](results/so_sanh_5_trang/5.svg)
+![Trang 5: model cũ bên trái, model mới bên phải](results/so_sanh_5_trang/5.jpg)
 
 Đếm bằng mắt trên 5 trang này:
 
@@ -264,7 +267,7 @@ python code/ve_so_sanh.py --anh /đường/dẫn/ảnh --cu model_cu.onnx --moi 
 | `notebook/train_colab.ipynb` | Notebook huấn luyện |
 | `notebook/train_colab_done.ipynb` | Notebook đã chạy, đã lược thanh tiến độ và cảnh báo lặp lại |
 | `results/` | Số gốc, biểu đồ, danh sách truyện train/val/test |
-| `results/so_sanh_5_trang/` | Sơ đồ khung của hai model trên 5 trang, không có tranh |
+| `results/so_sanh_5_trang/` | Đoạn cắt có vẽ khung của hai model trên 5 trang, và số liệu |
 | `CITATIONS.bib` | Trích dẫn dạng BibTeX |
 
 ## Giấy phép
@@ -273,6 +276,9 @@ Mã trong repository theo [GPL-3.0](LICENSE), cùng giấy phép với comic-tex
 
 Manga109 chỉ dùng cho mục đích học thuật và không được chuyển cho bên thứ ba. Vì vậy ở đây không có ảnh, nhãn,
 hay trọng số học từ dữ liệu đó. Tác giả đã xin quyền truy cập bộ dữ liệu tại [hal-utokyo/Manga109][m109].
+
+Các đoạn truyện trong `results/so_sanh_5_trang/` **không** theo GPL-3.0. Bản quyền thuộc tác giả và nhà xuất bản của truyện;
+chúng chỉ được trích để nhận xét kết quả của model, không thuộc Manga109. Nếu bạn giữ bản quyền và muốn gỡ, hãy mở issue.
 
 ## Nguồn và trích dẫn
 
