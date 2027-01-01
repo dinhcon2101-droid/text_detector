@@ -33,7 +33,7 @@ Model mới dùng một bộ dữ liệu xin được quyền truy cập, với 
 
 **4. Không tinh chỉnh (fine-tune) từ model cũ**, vì như vậy lỗi gộp khung có thể được mang theo, và model cũ có thể đã thấy một số truyện trong tập test.
 
-Model mới không tốt hơn ở mọi mặt: nó **bỏ sót nhiều hơn**, rõ nhất là chữ trắng trên nền đen. Xem [Hạn chế](#hạn-chế).
+Model mới không tốt hơn ở mọi mặt: nó **bỏ sót nhiều hơn**, rõ nhất là chữ trắng trên nền đen. Xem [Hạn chế](#hạn-chế) và [hình so sánh](#so-sánh-bằng-hình-trên-5-trang).
 
 ## Các lỗi nhãn của Manga109 theo bài báo [2]
 
@@ -139,6 +139,64 @@ Tập test gồm 1.650 trang của 8 truyện không dùng để huấn luyện 
 
 Với phần khung chữ, mAP50 là 0,985 và mAP50-95 là 0,862. Số gốc nằm trong [results/ket_qua_goc.txt](results/ket_qua_goc.txt).
 
+## So sánh bằng hình trên 5 trang
+
+Tôi chạy `comictextdetector.pt.onnx` (model cũ, khung cam) và `comictextdetector_new.pt.onnx` (model mới, khung xanh)
+trên cùng 5 trang của một truyện Nhật không thuộc Manga109, với ngưỡng mặc định của mã gốc (khung 0,4, NMS 0,35).
+
+Các trang này có bản quyền nên **ở đây không có tranh**. Sơ đồ giữ đúng vị trí và tỉ lệ của khung;
+vùng xám là mask, số là thứ tự theo độ tin cậy. Bạn có thể tạo ảnh có tranh từ trang của mình bằng
+[code/ve_so_sanh.py](code/ve_so_sanh.py).
+
+**Trang 1: model cũ gộp các ô lời dẫn.** Khung cũ số 3 phủ cả hai ô đã có khung riêng (7 và 8), khung số 4 gộp hai ô làm một.
+Model mới cho mỗi ô một khung, nhưng sót một bóng chữ nhỏ ở phía trên (khung cũ số 6).
+Mask cũ còn phủ lên tay, tóc và quần áo nhân vật.
+
+![Trang 1: khung của model cũ và model mới](results/so_sanh_5_trang/1.svg)
+
+**Trang 2: hai bóng thoại dính liền.** Khung cũ số 4 chứa cả hai câu; model mới tách thành khung 7 và 8.
+
+![Trang 2: khung của model cũ và model mới](results/so_sanh_5_trang/2.svg)
+
+**Trang 3: model mới bỏ sót chữ trắng trên nền đen.** Model cũ khoanh được bảng trạng thái lớn (6) và hộp chữ bên dưới (8).
+Model mới không có khung nào ở hai chỗ này, mask cũng chỉ phủ một phần. Ngược lại, mask cũ lan rộng vào hình con vật bên phải trang.
+
+![Trang 3: khung của model cũ và model mới](results/so_sanh_5_trang/3.svg)
+
+**Trang 4: các dòng chữ trắng nhỏ.** Model cũ tìm được cả bốn dòng chỉ số trên thẻ (7 đến 10), model mới chỉ tìm được một (7).
+Mask cũ phủ nhầm lên hai quyển sách được vẽ trên trang.
+
+![Trang 4: khung của model cũ và model mới](results/so_sanh_5_trang/4.svg)
+
+**Trang 5: lại là bóng thoại dính liền.** Khung cũ số 5 gộp hai bóng; model mới tách thành 6 và 7, nhưng hai khung còn chồng nhau một đoạn.
+Mask cũ bắt thêm chữ hiệu ứng, model mới gần như bỏ qua loại chữ này.
+
+![Trang 5: khung của model cũ và model mới](results/so_sanh_5_trang/5.svg)
+
+Đếm bằng mắt trên 5 trang này:
+
+| | Model cũ | Model mới |
+|---|---|---|
+| Cặp ô hoặc bóng thoại sát nhau không bị khung nào gộp | 0/4 | **4/4** |
+| Bảng và dòng chữ trắng trên nền đen có khung | **7/8** | 2/8 |
+
+Số liệu từng trang:
+
+| Trang | Khung, cũ | Khung, mới | Mask trên trang, cũ | Mask trên trang, mới | Mask ngoài khung, cũ | Mask ngoài khung, mới |
+|---|---|---|---|---|---|---|
+| 1 | 8 | 7 | 3,6% | 3,3% | 30,4% | 0,0% |
+| 2 | 8 | 9 | 2,4% | 2,6% | 20,3% | 0,0% |
+| 3 | 8 | 6 | 8,9% | 4,4% | 51,9% | 20,0% |
+| 4 | 11 | 7 | 7,8% | 5,2% | 42,8% | 0,0% |
+| 5 | 6 | 7 | 3,7% | 1,8% | 65,6% | 4,1% |
+
+- "Mask ngoài khung" tính theo khung của chính model đó, khác với bảng ở phần Kết quả (tính theo nhãn).
+  Phần này gồm cả chữ hiệu ứng mà model cũ nhận ra, nên không phải tất cả đều là lỗi.
+- Tổng số khung là 41 (cũ) và 36 (mới). Nhiều khung hơn không có nghĩa là tốt hơn, vì khung gộp và khung trùng cũng được đếm.
+- Đây là ví dụ từ một truyện, không thay cho kết quả trên 1.650 trang test ở trên.
+
+Toạ độ khung nằm trong [results/so_sanh_5_trang/so_lieu.json](results/so_sanh_5_trang/so_lieu.json).
+
 ## Model hoạt động thế nào
 
 Đầu vào là ảnh RGB 1024 × 1024, giữ tỉ lệ, phần thừa bên phải và bên dưới tô đen, giá trị 0 đến 1.
@@ -183,6 +241,12 @@ cd code/ctd-scratch
 python code/danh_gia_nhan_v2026.py --root /đường/dẫn/Manga109 --test results/splits/test.txt --model model.onnx --pages 150
 ```
 
+So sánh hai model bằng hình trên ảnh của bạn (cùng các thư viện trên):
+
+```bash
+python code/ve_so_sanh.py --anh /đường/dẫn/ảnh --cu model_cu.onnx --moi model_moi.onnx --ra ket_qua
+```
+
 ## Hạn chế
 
 - **Chữ trắng trên nền đen:** hay bị bỏ sót, hoặc mask chỉ phủ một phần. Đây là điểm yếu lớn nhất so với model cũ.
@@ -196,9 +260,11 @@ python code/danh_gia_nhan_v2026.py --root /đường/dẫn/Manga109 --test resul
 |---|---|
 | `code/ctd-scratch/` | Chuẩn bị dữ liệu, huấn luyện, xuất ONNX, so sánh |
 | `code/danh_gia_nhan_v2026.py` | Đo riêng lỗi gộp khung và khung bị thiếu |
+| `code/ve_so_sanh.py` | Chạy hai model trên một folder ảnh, vẽ khung, ghi số liệu |
 | `notebook/train_colab.ipynb` | Notebook huấn luyện |
 | `notebook/train_colab_done.ipynb` | Notebook đã chạy, đã lược thanh tiến độ và cảnh báo lặp lại |
 | `results/` | Số gốc, biểu đồ, danh sách truyện train/val/test |
+| `results/so_sanh_5_trang/` | Sơ đồ khung của hai model trên 5 trang, không có tranh |
 | `CITATIONS.bib` | Trích dẫn dạng BibTeX |
 
 ## Giấy phép
